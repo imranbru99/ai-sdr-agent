@@ -1,0 +1,281 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String         @id @default(cuid())
+  email           String         @unique
+  name            String
+  passwordHash    String
+  roleId          String
+  role            Role           @relation(fields: [roleId], references: [id])
+  title           String         @default("")
+  phone           String         @default("")
+  timezone        String         @default("America/New_York")
+  notifyHighScore Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  ownedLeads      Lead[]         @relation("LeadOwner")
+  researchNotes   ResearchNote[] @relation("NoteAuthor")
+  notifications   Notification[]
+  auditLogs       AuditLog[]
+  meetings        Meeting[]      @relation("MeetingBooker")
+  sequences       Sequence[]     @relation("SequenceOwner")
+  blogPosts       BlogPost[]     @relation("BlogAuthor")
+  jobs            Job[]          @relation("JobCreator")
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  name        String           @unique
+  description String
+  users       User[]
+  permissions RolePermission[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  description String
+  roles       RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  name      String
+  domain    String   @default("")
+  industry  String
+  size      String
+  country   String
+  notes     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  leads     Lead[]
+}
+
+model Lead {
+  id          String               @id @default(cuid())
+  name        String
+  title       String
+  email       String               @unique
+  phone       String               @default("")
+  companyId   String
+  company     Company              @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  status      String               @default("new")
+  score       Int                  @default(0)
+  source      String
+  painPoint   String               @default("")
+  ownerId     String?
+  owner       User?                @relation("LeadOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  emails      OutreachEmail[]
+  meetings    Meeting[]
+  notes       ResearchNote[]
+  enrollments SequenceEnrollment[]
+
+  @@index([status])
+  @@index([score])
+  @@index([companyId])
+}
+
+model Sequence {
+  id          String               @id @default(cuid())
+  name        String
+  description String               @default("")
+  active      Boolean              @default(true)
+  ownerId     String?
+  owner       User?                @relation("SequenceOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  steps       SequenceStep[]
+  enrollments SequenceEnrollment[]
+}
+
+model SequenceStep {
+  id         String   @id @default(cuid())
+  sequenceId String
+  sequence   Sequence @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+  order      Int
+  channel    String
+  delayDays  Int
+  subject    String   @default("")
+  body       String
+
+  @@index([sequenceId])
+}
+
+model SequenceEnrollment {
+  id          String   @id @default(cuid())
+  sequenceId  String
+  sequence    Sequence @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+  leadId      String
+  lead        Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  status      String   @default("active")
+  currentStep Int      @default(0)
+  enrolledAt  DateTime @default(now())
+
+  @@unique([sequenceId, leadId])
+}
+
+model OutreachEmail {
+  id        String   @id @default(cuid())
+  leadId    String
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  subject   String
+  body      String
+  status    String   @default("draft")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([leadId])
+}
+
+model Meeting {
+  id         String   @id @default(cuid())
+  leadId     String
+  lead       Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  bookedById String?
+  bookedBy   User?    @relation("MeetingBooker", fields: [bookedById], references: [id], onDelete: SetNull)
+  start      DateTime
+  end        DateTime
+  status     String   @default("booked")
+  channel    String
+  notes      String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([start])
+  @@index([leadId])
+}
+
+model ResearchNote {
+  id        String   @id @default(cuid())
+  leadId    String
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  authorId  String?
+  author    User?    @relation("NoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([leadId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String   @default("")
+  meta      String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entity])
+}
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  filename  String
+  mimeType  String
+  sizeBytes Int
+  alt       String   @default("")
+  url       String
+  createdAt DateTime @default(now())
+}
+
+model Setting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+}
+
+model BlogPost {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  excerpt     String
+  content     String
+  published   Boolean  @default(false)
+  authorId    String?
+  author      User?    @relation("BlogAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  publishedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  company   String   @default("")
+  plan      String   @default("")
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model Testimonial {
+  id       String  @id @default(cuid())
+  quote    String
+  author   String
+  title    String
+  company  String
+  featured Boolean @default(true)
+}
+
+model PricingPlan {
+  id           String  @id @default(cuid())
+  name         String
+  priceMonthly Int
+  description  String
+  features     String
+  highlighted  Boolean @default(false)
+  sortOrder    Int     @default(0)
+}
+
+model Job {
+  id          String    @id @default(cuid())
+  type        String
+  payload     String
+  status      String    @default("pending")
+  attempts    Int       @default(0)
+  lastError   String    @default("")
+  runAt       DateTime  @default(now())
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  createdById String?
+  createdBy   User?     @relation("JobCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([status, runAt])
+}

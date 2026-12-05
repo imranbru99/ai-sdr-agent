@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="A simple pipeline of four stages">
+  <rect width="640" height="360" fill="#f3efe6"/>
+  <rect x="36" y="78" width="120" height="180" rx="18" fill="#0f6a52"/>
+  <rect x="184" y="78" width="120" height="180" rx="18" fill="#147a5e"/>
+  <rect x="332" y="78" width="120" height="180" rx="18" fill="#b85a28"/>
+  <rect x="480" y="78" width="120" height="180" rx="18" fill="#1c1915"/>
+  <text x="56" y="290" fill="#1c1915" font-family="Georgia" font-size="18">Research</text>
+  <text x="204" y="290" fill="#1c1915" font-family="Georgia" font-size="18">Write</text>
+  <text x="360" y="290" fill="#1c1915" font-family="Georgia" font-size="18">Book</text>
+  <text x="500" y="290" fill="#1c1915" font-family="Georgia" font-size="18">Held</text>
+</svg>
